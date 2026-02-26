@@ -4,6 +4,19 @@ Welcome to **Aura AI**, a clean, modular, and highly readable AI assistant. This
 
 ---
 
+## 🌟 Key Features
+
+- **🧠 Advanced State Management**: Powered by **LangGraph** to maintain structured and reliable conversation flows.
+- **💾 Persistent Memory**: Integrated with **SQLite** (`SqliteSaver`) so your conversations survive app restarts.
+- **⚡ Supercharged Performance**: Uses **Groq Cloud** for lightning-fast inference using Llama 3 models.
+- **🌊 Real-Time Streaming**: Watch the AI respond in real-time with smooth word-by-word streaming.
+- **🎨 Premium UI/UX**: A modern, responsive **Streamlit** frontend with custom themes and persistent sidebars.
+- **🤖 Model Selectivity**: Easily switch between different AI models directly from the chat interface.
+- **🛠️ Zero-Config Launcher**: Get started instantly with the included `start_aura.py` one-click script.
+
+
+---
+
 ## 🏗️ The Simple Architecture
 
 We follow a clean, linear data flow:
