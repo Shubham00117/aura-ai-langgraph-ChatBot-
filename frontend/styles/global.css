@@ -1,0 +1,100 @@
+/* CSS Design System Tokens */
+:root {
+    --primary: #4F46E5;
+    --accent: #8B5CF6;
+    --bg-light: #F9FAFB;
+    --bg-dark: #111827;
+    --radius: 16px;
+    --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    --transition: all 0.2s ease;
+}
+
+/* Base Typography */
+.stApp {
+    font-family: 'Inter', sans-serif;
+}
+
+/* Hide Default Streamlit Elements for SaaS look */
+#MainMenu {
+    visibility: hidden;
+}
+
+/* 
+   We keep the header visible so the sidebar toggle (chevron) 
+   remains accessible when the sidebar is collapsed.
+*/
+header[data-testid="stHeader"] {
+    background: transparent !important;
+}
+
+/* Ensure the sidebar toggle button is visible and styled */
+button[data-testid="stBaseButton-headerNoPadding"] {
+    color: var(--primary) !important;
+}
+
+button[data-testid="stBaseButton-headerNoPadding"]:hover {
+    background-color: rgba(79, 70, 229, 0.1) !important;
+}
+
+footer {
+    visibility: hidden;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #E5E7EB;
+    border-radius: 10px;
+}
+
+/* Header Styling */
+.aura-header {
+    text-align: center;
+    padding: 2rem 0;
+}
+
+.aura-title {
+    font-size: 2.25rem;
+    font-weight: 800;
+    color: var(--primary);
+    margin-bottom: 0.5rem;
+}
+
+/* Sidebar Styling */
+[data-testid="stSidebar"] {
+    background-color: white;
+    border-right: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+/* Chat Input Dock */
+.model-selector-container {
+    position: fixed;
+    bottom: 95px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    max-width: 1000px;
+    z-index: 1000;
+    padding: 0 1rem;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.stChatInputContainer {
+    padding-bottom: 24px;
+    background: transparent !important;
+}
+
+/* Message Bubble Enhancements */
+div[data-testid="stChatMessage"] {
+    border-radius: var(--radius);
+    padding: 0.5rem;
+    margin-bottom: 1rem;
+}
