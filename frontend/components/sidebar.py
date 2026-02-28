@@ -43,6 +43,32 @@ def render_sidebar():
             st.rerun()
 
         st.divider()
+        st.markdown("#### 📄 Document QA")
+        uploaded_file = st.file_uploader("Upload PDF for RAG", type=["pdf"])
+        if uploaded_file is not None:
+            # Check if this precise file has been processed during this session
+            if st.session_state.get('last_uploaded_file') != uploaded_file.name:
+                with st.spinner("Processing PDF for RAG..."):
+                    import tempfile
+                    import os
+                    from backend.tools import process_pdf
+                    with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+                        tmp.write(uploaded_file.getvalue())
+                        tmp_path = tmp.name
+                    
+                    try:
+                        process_pdf(tmp_path)
+                        st.session_state['last_uploaded_file'] = uploaded_file.name
+                        st.success("PDF processed successfully! You can now ask questions about it.")
+                    except Exception as e:
+                        st.error(f"Error processing PDF: {str(e)}")
+                    finally:
+                        if os.path.exists(tmp_path):
+                            os.unlink(tmp_path)
+            else:
+                st.success("PDF processed successfully! You can now ask questions about it.")
+
+        st.divider()
         st.markdown("#### 📂 My Conversations")
 
         # IMPORTANT: iterate over a COPY of the list (list(...))

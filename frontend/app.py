@@ -6,7 +6,7 @@ import os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from langchain_core.messages import HumanMessage
-from backend.graph import chatbot
+from backend.graph import chatbot, stream_chatbot
 from frontend.styles.theme import inject_global_styles
 from frontend.components.header import render_header
 from frontend.components.sidebar import render_sidebar
@@ -28,17 +28,17 @@ init_session_state()
 
 
 def main():
-    # 1. Capture Input first (visually stays at bottom due to CSS)
+    # 1. Render Navigation Sidebar & Header
+    render_sidebar()
+    render_header()
+    
+    # 2. Capture Input and the floating model selector
     user_input, selected_model = render_input_dock()
 
-    # 2. Update Title if this is the very first message in this thread
+    # 3. Update Title if this is the very first message in this thread
     if user_input and not st.session_state['message_history']:
         title = user_input[:30] + ("..." if len(user_input) > 30 else "")
         st.session_state['thread_titles'][st.session_state['thread_id']] = title
-
-    # 3. Render Navigation Sidebar & Header
-    render_sidebar()
-    render_header()
 
     # 4. Render Chat History (Note 12: iterate and display past messages)
     render_chat_history(st.session_state['message_history'])
@@ -53,31 +53,65 @@ def main():
         # Register this thread in sidebar (in case it's the first message)
         add_thread(st.session_state['thread_id'])
 
-        # ── Build CONFIG dynamically from active thread (Note 14) ──
+        # # ── Build CONFIG dynamically from active thread (Note 14) ──
+        # CONFIG = {
+        #     'configurable': {
+        #         'thread_id': st.session_state['thread_id'],
+        #         'model': selected_model
+        #     }
+        # }
         CONFIG = {
-            'configurable': {
-                'thread_id': st.session_state['thread_id'],
-                'model': selected_model
-            }
+            "configurable": {
+                "thread_id": st.session_state["thread_id"],
+                "model": selected_model
+            },
+            "metadata": {
+                "thread_id": st.session_state["thread_id"]
+            },
+            "run_name": "chat_turn",
         }
 
-        # ── Stream response using st.write_stream() (Note 13) ─────
-        # st.write_stream() accepts a generator and renders tokens live
-        # It returns the complete final string when done
+        from langchain_core.messages import AIMessage, ToolMessage
+
+        # ── Stream response using manual iteration ──────────
         with st.chat_message('assistant'):
-            ai_message = st.write_stream(
-                message_chunk.content
-                for message_chunk, metadata in chatbot.stream(
-                    {'messages': [HumanMessage(content=user_input)]},
-                    config=CONFIG,
-                    stream_mode='messages'
-                )
-                if message_chunk.content  # Only yield non-empty content
-            )
+            status_holder = {"box": None}
+            placeholder = st.empty()
+            full_response = ""
+
+            for chunk in stream_chatbot(
+                {'messages': [HumanMessage(content=user_input)]},
+                config=CONFIG
+            ):
+                # If LLM decides to use a tool, show status
+                if isinstance(chunk, ToolMessage):
+                    name = getattr(chunk, "name", "tool")
+                    if status_holder["box"] is None:
+                        status_holder["box"] = st.status(f"✨ Using `{name}`...", expanded=True)
+                        status_holder["box"].write(f"Executing tool...")
+                    else:
+                        status_holder["box"].update(label=f"✅ `{name}` completed.", state="complete", expanded=False)
+                        status_holder["box"] = None # Reset for next tool if any
+
+                # Only yield text content for display
+                if isinstance(chunk, AIMessage) and chunk.content:
+                    if isinstance(chunk.content, str):
+                        full_response += chunk.content
+                        placeholder.markdown(full_response + "▌")
+                    # If content is a list and has strings block items (rare with these models but possible)
+                    elif isinstance(chunk.content, list):
+                        for item in chunk.content:
+                            if isinstance(item, dict) and 'text' in item:
+                                full_response += item['text']
+                        placeholder.markdown(full_response + "▌")
+
+            placeholder.markdown(full_response)
+            if status_holder["box"] is not None:
+                status_holder["box"].update(label="✅ Tools completed.", state="complete", expanded=False)
 
         # Save completed response to history (Note 13)
         st.session_state['message_history'].append(
-            {'role': 'assistant', 'content': ai_message}
+            {'role': 'assistant', 'content': full_response}
         )
 
 
